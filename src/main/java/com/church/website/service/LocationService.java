@@ -1,9 +1,12 @@
 package com.church.website.service;
 
+import com.church.website.config.CacheConfig;
 import com.church.website.entity.Location;
 import com.church.website.repository.LocationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,8 +33,12 @@ public class LocationService {
     /**
      * 현재 활성 교회 정보를 반환한다.
      *
+     * <p>이 값은 모든 공개 페이지의 footer에서 조회되지만 관리자가 저장할 때만 바뀌므로
+     * 캐시에 담는다. 무효화는 {@link #save(Location)}에서 처리한다.
+     *
      * @return 활성 Location Optional — 등록된 위치 정보가 없으면 Optional.empty()
      */
+    @Cacheable(value = CacheConfig.LOCATION, key = "'active'")
     @Transactional(readOnly = true)
     public Optional<Location> getActiveLocation() {
         return locationRepository.findFirstByIsActiveTrueOrderByIdDesc();
@@ -44,9 +51,12 @@ public class LocationService {
      * churchName과 address는 빈 값이 들어오면 기존 값을 그대로 유지한다.
      * (관리자가 실수로 핵심 정보를 비워 저장해도 데이터가 유지됨)
      *
+     * <p>커밋 뒤 location 캐시를 비워, 다음 요청부터 변경된 값이 반영되도록 한다.
+     *
      * @param updated 폼에서 입력한 새 위치 정보
      * @return 저장된 Location 엔티티
      */
+    @CacheEvict(value = CacheConfig.LOCATION, allEntries = true)
     @Transactional
     public Location save(Location updated) {
         Location location = locationRepository.findFirstByIsActiveTrueOrderByIdDesc()
