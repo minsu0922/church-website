@@ -162,8 +162,10 @@ public class AdminController extends BaseController {
             @RequestParam(value = "popupEndDate", required = false)
             @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime popupEndDate,
             Authentication auth,
+            Model model,
             RedirectAttributes redirectAttributes) {
-        return run(() -> {
+        // 실패하면 입력한 값이 남은 폼을 다시 그린다. 목록으로 보내면 쓰던 글이 사라진다
+        return runWithModel(() -> {
             notice.setPopup("true".equals(popupEnabled));
             notice.setPopupStartDate(popupStartDate);
             notice.setPopupEndDate(popupEndDate);
@@ -176,7 +178,7 @@ public class AdminController extends BaseController {
                 redirectAttributes.addFlashAttribute("message", "공지사항이 수정되었습니다.");
             }
             return "redirect:/admin/notices";
-        }, "/admin/notices", "공지사항 저장 실패", redirectAttributes);
+        }, "admin/notice/form", "공지사항 저장 실패", model);
     }
 
     /** 공지사항 삭제. */

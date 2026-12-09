@@ -52,6 +52,20 @@ class NoticeRepositoryTest {
     }
 
     @Test
+    @DisplayName("검색어의 %·_는 모든 글이 아니라 그 글자가 든 제목만 찾는다")
+    void wildcardCharactersAreLiteral() {
+        noticeRepository.save(Notice.builder()
+                .title("바자회 50% 할인")
+                .content("본문")
+                .author("admin")
+                .build());
+
+        assertThat(noticeRepository.searchNotices("%", "")).extracting(Notice::getTitle)
+                .containsExactly("바자회 50% 할인");
+        assertThat(noticeRepository.searchNotices("_", "")).isEmpty();
+    }
+
+    @Test
     @DisplayName("키워드·필터 없이 조회하면 전체를 반환한다")
     void emptyConditionsReturnAll() {
         List<Notice> result = noticeRepository.searchNotices("", "");
