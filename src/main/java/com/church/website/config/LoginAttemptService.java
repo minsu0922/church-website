@@ -3,6 +3,7 @@ package com.church.website.config;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -32,7 +33,7 @@ public class LoginAttemptService {
 
     /** 로그인 성공 시 호출. 해당 사용자의 실패 기록을 삭제하여 잠금 상태를 해제한다. */
     public void loginSucceeded(String username) {
-        cache.remove(username);
+        cache.remove(key(username));
     }
 
     /**
@@ -40,7 +41,7 @@ public class LoginAttemptService {
      * 첫 실패라면 새 레코드를 생성하고, 이미 기록이 있으면 firstFailedAt은 유지한 채 횟수만 누적한다.
      */
     public void loginFailed(String username) {
-        LoginRecord record = cache.merge(username,
+        LoginRecord record = cache.merge(key(username),
             new LoginRecord(1, System.currentTimeMillis()),
             (existing, added) -> new LoginRecord(existing.attempts + 1, existing.firstFailedAt)
         );
@@ -56,13 +57,19 @@ public class LoginAttemptService {
      *         차단 시간이 경과했으면 캐시에서 제거 후 false 반환.
      */
     public boolean isBlocked(String username) {
-        LoginRecord record = cache.get(username);
+        if (username == null) return false;
+        LoginRecord record = cache.get(key(username));
         if (record == null || record.attempts < MAX_ATTEMPTS) return false;
         if (System.currentTimeMillis() - record.firstFailedAt > BLOCK_DURATION_MS) {
-            cache.remove(username);
+            cache.remove(key(username));
             return false;
         }
         return true;
+    }
+
+    // MySQL은 아이디의 대소문자를 가리지 않는다. 키도 맞추지 않으면 Admin·ADMIN으로 횟수를 늘린다.
+    private static String key(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
     }
 
     /** 사용자별 실패 기록. attempts: 누적 실패 횟수, firstFailedAt: 첫 실패 시각(ms). */

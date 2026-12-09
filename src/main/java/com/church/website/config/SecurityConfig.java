@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -98,12 +99,14 @@ public class SecurityConfig {
                 })
                 .failureHandler((request, response, exception) -> {
                     String username = request.getParameter("username");
-                    if (username != null) {
+                    boolean locked = exception instanceof LockedException;
+                    // 잠긴 동안 들어온 시도는 세지 않는다. 세면 잠금이 끝없이 늘어난다.
+                    if (username != null && !locked) {
                         loginAttemptService.loginFailed(username); // 실패 횟수 누적
                     }
                     log.warn("로그인 실패 시도 감지: {}", username);
                     // 5회 이상 실패한 계정이면 잠금 안내 페이지로, 그렇지 않으면 일반 오류 페이지로
-                    if (username != null && loginAttemptService.isBlocked(username)) {
+                    if (locked || loginAttemptService.isBlocked(username)) {
                         response.sendRedirect("/login?blocked=true");
                     } else {
                         response.sendRedirect("/login?error=true");

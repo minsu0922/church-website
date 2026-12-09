@@ -89,6 +89,24 @@ class LoginAttemptServiceTest {
     }
 
     @Test
+    @DisplayName("대소문자와 앞뒤 공백이 달라도 같은 사용자로 센다")
+    void sameUserIgnoringCase() {
+        service.loginFailed("Admin");
+        service.loginFailed("ADMIN");
+        service.loginFailed(" admin ");
+        service.loginFailed("aDmIn");
+        service.loginFailed("admin");
+
+        assertThat(service.isBlocked("ADMIN")).isTrue();
+    }
+
+    @Test
+    @DisplayName("아이디가 없으면 차단되지 않은 것으로 본다")
+    void nullUsernameIsNotBlocked() {
+        assertThat(service.isBlocked(null)).isFalse();
+    }
+
+    @Test
     @DisplayName("존재하지 않는 사용자의 성공 처리는 예외 없이 통과한다")
     void successOnUnknownUserIsHarmless() {
         // 한 번도 실패한 적 없는 사용자에 대한 성공 호출

@@ -1,5 +1,6 @@
 package com.church.website.service;
 
+import com.church.website.config.LoginAttemptService;
 import com.church.website.entity.User;
 import com.church.website.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ import java.util.Collections;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final LoginAttemptService loginAttemptService;
 
     /**
      * 사용자명으로 DB에서 계정을 조회하여 UserDetails로 변환한다.
@@ -64,6 +66,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .password(user.getPassword()) // BCrypt 해시값이 그대로 전달됨
                 .authorities(Collections.singletonList(new SimpleGrantedAuthority(user.getRole())))
                 .disabled(!user.isEnabled())
+                // 잠긴 계정은 비밀번호를 보기 전에 거절한다. 실패 뒤에만 보면 잠긴 동안 맞는 비밀번호로 들어온다.
+                .accountLocked(loginAttemptService.isBlocked(username))
                 .build();
     }
 }
