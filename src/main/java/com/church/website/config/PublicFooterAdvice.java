@@ -4,10 +4,15 @@ import com.church.website.controller.MainController;
 import com.church.website.entity.Location;
 import com.church.website.entity.WorshipSchedule;
 import com.church.website.service.LocationService;
+import com.church.website.service.MenuItem;
+import com.church.website.service.SiteMenuService;
 import com.church.website.service.WorshipScheduleService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+
+import java.util.List;
 
 /**
  * 공개 페이지 공통 footer에 필요한 데이터를 모든 {@link MainController} 핸들러 모델에 주입한다.
@@ -26,6 +31,7 @@ public class PublicFooterAdvice {
 
     private final LocationService locationService;
     private final WorshipScheduleService worshipScheduleService;
+    private final SiteMenuService siteMenuService;
 
     /** footer·오시는길에서 사용하는 교회 위치/연락처 정보 (없으면 null). */
     @ModelAttribute("loc")
@@ -37,5 +43,17 @@ public class PublicFooterAdvice {
     @ModelAttribute("footerWorship")
     public WorshipSchedule footerWorship() {
         return worshipScheduleService.getPrimarySunday().orElse(null);
+    }
+
+    /** 상단 메뉴(PC·모바일). 관리자 「메뉴 관리」에서 바꾼다. */
+    @ModelAttribute("siteMenus")
+    public List<MenuItem> siteMenus() {
+        return siteMenuService.getPublicMenus();
+    }
+
+    /** 메뉴 강조용 현재 경로. Thymeleaf 3.1은 템플릿에서 #request를 쓸 수 없다. */
+    @ModelAttribute("currentPath")
+    public String currentPath(HttpServletRequest request) {
+        return request.getRequestURI();
     }
 }

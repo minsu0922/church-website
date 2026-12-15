@@ -456,25 +456,12 @@
         <span>샘물교회</span>
     </a>
     <ul class="main-nav-links">
-        <li class="has-dropdown">
-            <a href="/about/church">교회소개</a>
-            <ul class="dropdown">
-                <li><a href="/about/church">교회소개</a></li>
-                <li><a href="/about/pastor">담임목사</a></li>
-                <li><a href="/about/staff">교역자 소개</a></li>
+        <li th:each="m : ${siteMenus}" th:class="${!m.children.isEmpty()} ? 'has-dropdown'">
+            <a th:href="${m.url}" th:text="${m.name}">메뉴</a>
+            <ul class="dropdown" th:unless="${m.children.isEmpty()}">
+                <li th:each="c : ${m.children}"><a th:href="${c.url}" th:text="${c.name}">하위</a></li>
             </ul>
         </li>
-        <li><a href="/ministry">사역소개</a></li>
-        <li class="has-dropdown">
-            <a href="/worship/schedule">예배안내</a>
-            <ul class="dropdown">
-                <li><a href="/worship/schedule">예배 시간표</a></li>
-                <li><a href="/worship/department">부서별 안내</a></li>
-            </ul>
-        </li>
-        <li><a href="/sermon">설교 동영상</a></li>
-        <li><a href="/notice/list">공지사항</a></li>
-        <li><a href="/location">오시는 길</a></li>
     </ul>
     <a href="/new-family" class="main-nav-cta">새가족 안내</a>
     <button class="main-hamburger" id="mainHamburger" aria-label="메뉴 열기">
@@ -484,17 +471,10 @@
 <div class="main-mobile-menu" id="mainMobileMenu">
     <ul>
         <li><a href="/">홈</a></li>
-        <li><a href="/about/church">교회소개</a></li>
-        <li><a href="/about/church" class="mobile-sub">ㄴ 교회소개</a></li>
-        <li><a href="/about/pastor" class="mobile-sub">ㄴ 담임목사</a></li>
-        <li><a href="/about/staff" class="mobile-sub">ㄴ 교역자 소개</a></li>
-        <li><a href="/ministry">사역소개</a></li>
-        <li><a href="/worship/schedule">예배안내</a></li>
-        <li><a href="/worship/schedule" class="mobile-sub">ㄴ 예배 시간표</a></li>
-        <li><a href="/worship/department" class="mobile-sub">ㄴ 부서별 안내</a></li>
-        <li><a href="/sermon">설교 동영상</a></li>
-        <li><a href="/notice/list">공지사항</a></li>
-        <li><a href="/location">오시는 길</a></li>
+        <th:block th:each="m : ${siteMenus}">
+        <li><a th:href="${m.url}" th:text="${m.name}">메뉴</a></li>
+        <li th:each="c : ${m.children}"><a th:href="${c.url}" class="mobile-sub" th:text="'ㄴ ' + ${c.name}">하위</a></li>
+        </th:block>
         <li><a href="/new-family" class="mobile-cta">새가족 안내</a></li>
     </ul>
 </div>
