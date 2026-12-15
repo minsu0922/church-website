@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{admin/fragments/layout :: adminLayout(~{::title}, ~{::main}, 'menu')}">
+
+<title th:fragment="title">메뉴 관리</title>
+
+<main th:fragment="main">
+<style>
+    .menu-sub td:nth-child(2) { padding-left: 32px; color: #555; }
+    @media (max-width: 640px) {
+        .data-table th:nth-child(3),
+        .data-table td:nth-child(3) { display: none; }
+    }
+</style>
+
+<div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+<div th:if="${error}"   class="alert alert-danger"  th:text="${error}"></div>
+
+<div class="page-toolbar">
+    <div class="page-toolbar-title">사이트 메뉴 (<span th:text="${#lists.size(menus)}">0</span>개)</div>
+    <a th:href="@{/admin/menu/new}" class="btn-new">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="6" y1="1" x2="6" y2="11"/><line x1="1" y1="6" x2="11" y2="6"/>
+        </svg>
+        메뉴 추가
+    </a>
+</div>
+
+<div class="data-table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>순서</th>
+                <th>메뉴 이름</th>
+                <th>주소</th>
+                <th>노출</th>
+                <th style="text-align:right;">관리</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:if="${#lists.isEmpty(menus)}">
+                <td colspan="5" class="empty-state">등록된 메뉴가 없습니다.</td>
+            </tr>
+            <tr th:each="m : ${menus}" th:classappend="${m.parentId != null} ? 'menu-sub'">
+                <td style="width:70px;">
+                    <div style="display:flex; gap:4px;">
+                        <form th:action="@{/admin/menu/{id}/move-up(id=${m.id})}" method="post">
+                            <button type="submit" class="btn-move" title="위로">▲</button>
+                        </form>
+                        <form th:action="@{/admin/menu/{id}/move-down(id=${m.id})}" method="post">
+                            <button type="submit" class="btn-move" title="아래로">▼</button>
+                        </form>
+                    </div>
+                </td>
+                <td style="font-weight:500; color:#0A1F3D;"
+                    th:text="${m.parentId != null} ? 'ㄴ ' + ${m.name} : ${m.name}">메뉴</td>
+                <td th:text="${m.url}">/</td>
+                <td>
+                    <span class="badge" th:classappend="${m.isActive} ? 'badge-on' : 'badge-off'"
+                          th:text="${m.isActive} ? '노출' : '숨김'"></span>
+                </td>
+                <td style="text-align:right;">
+                    <a th:href="@{/admin/menu/edit/{id}(id=${m.id})}" class="btn-edit">수정</a>
+                    <form th:action="@{/admin/menu/delete/{id}(id=${m.id})}" method="post"
+                          style="display:inline;"
+                          onsubmit="return confirm('삭제하시겠습니까?')">
+                        <button type="submit" class="btn-delete">삭제</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</main>
+
+</th:block>
+</html>

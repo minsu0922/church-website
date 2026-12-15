@@ -448,6 +448,15 @@
             <!-- 시스템 그룹 -->
             <div class="sb-group-label">시스템</div>
 
+            <a th:href="@{/admin/menu}" class="sb-item" th:classappend="${activeMenu == 'menu'} ? 'active'">
+                <svg class="sb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <line x1="2" y1="4" x2="14" y2="4"/>
+                    <line x1="5" y1="8" x2="14" y2="8"/>
+                    <line x1="5" y1="12" x2="14" y2="12"/>
+                </svg>
+                메뉴 관리
+            </a>
+
             <a th:href="@{/admin/account}" class="sb-item" th:classappend="${activeMenu == 'account'} ? 'active'">
                 <svg class="sb-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
                     <circle cx="8" cy="5" r="3"/>

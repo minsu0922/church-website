@@ -60,6 +60,7 @@ class FullSiteSmokeTest {
     @Autowired private StaffMemberRepository staffRepo;
     @Autowired private WorshipScheduleRepository worshipRepo;
     @Autowired private DepartmentRepository deptRepo;
+    @Autowired private SiteMenuRepository menuRepo;
 
     private MockMvc mvc;
     private final List<String> problems = new ArrayList<>();
@@ -115,6 +116,14 @@ class FullSiteSmokeTest {
                     "/admin/department");
         }
 
+        save("대메뉴 등록", post("/admin/menu/save").param("name", "교회소개").param("url", "/about/church")
+                .param("isActive", "true"), "/admin/menu");
+        Long topMenuId = menuRepo.findAll().getLast().getId();
+        for (String name : new String[]{"담임목사", "교역자"}) {
+            save("하위 메뉴 등록 " + name, post("/admin/menu/save").param("name", name).param("url", "/about/pastor")
+                    .param("parentId", topMenuId.toString()).param("isActive", "true"), "/admin/menu");
+        }
+
         Long noticeId = noticeRepo.findAll().getFirst().getId();
         Long ministryId = ministryRepo.findAll().getFirst().getId();
         Long nfId = newFamilyRepo.findAll().getFirst().getId();
@@ -125,6 +134,7 @@ class FullSiteSmokeTest {
         Long worshipId = worshipRepo.findAll().getLast().getId();
         Long deptId = deptRepo.findAll().getLast().getId();
         Long otherUserId = userRepo.findByUsername("staff2").orElseThrow().getId();
+        Long subMenuId = menuRepo.findAll().getLast().getId();
 
         // ── 2. 화면 열기 ──
         for (String url : List.of("/", "/about/church", "/about/pastor", "/about/staff", "/worship/schedule",
@@ -140,7 +150,8 @@ class FullSiteSmokeTest {
                 "/admin/bulletin/" + bulletinId + "/print", "/admin/church-info", "/admin/pastor", "/admin/staff",
                 "/admin/staff/new", "/admin/staff/edit/" + staffId, "/admin/worship", "/admin/worship/new",
                 "/admin/worship/edit/" + worshipId, "/admin/department", "/admin/department/new",
-                "/admin/department/edit/" + deptId)) {
+                "/admin/department/edit/" + deptId, "/admin/menu", "/admin/menu/new",
+                "/admin/menu/edit/" + topMenuId, "/admin/menu/edit/" + subMenuId)) {
             page(url);
         }
 
@@ -172,6 +183,11 @@ class FullSiteSmokeTest {
                 .param("isActive", "true"), "/admin/department");
         save("부서 위로", post("/admin/department/" + deptId + "/move-up"), "/admin/department");
         save("부서 아래로", post("/admin/department/" + deptId + "/move-down"), "/admin/department");
+        save("메뉴 수정", post("/admin/menu/save").param("id", subMenuId.toString()).param("name", "교역자 소개")
+                .param("url", "/about/staff").param("parentId", topMenuId.toString()).param("isActive", "true"),
+                "/admin/menu");
+        save("메뉴 위로", post("/admin/menu/" + subMenuId + "/move-up"), "/admin/menu");
+        save("메뉴 아래로", post("/admin/menu/" + subMenuId + "/move-down"), "/admin/menu");
         save("계정 비활성화", post("/admin/account/toggle/" + otherUserId), "/admin/account");
         save("비밀번호 변경", post("/admin/account/change-password").param("currentPassword", "Admin1234")
                 .param("newPassword", "Admin5678").param("confirmPassword", "Admin5678"), "/admin/account");
@@ -218,6 +234,12 @@ class FullSiteSmokeTest {
         save("예배 삭제", post("/admin/worship/delete/" + worshipId), "/admin/worship");
         save("부서 삭제", post("/admin/department/delete/" + deptId), "/admin/department");
         save("계정 삭제", post("/admin/account/delete/" + otherUserId), "/admin/account");
+        save("하위 메뉴 삭제", post("/admin/menu/delete/" + subMenuId), "/admin/menu");
+
+        // 하위 메뉴가 남은 대메뉴는 지워지지 않고 안내가 나와야 한다
+        MvcResult blocked = mvc.perform(post("/admin/menu/delete/" + topMenuId).with(csrf())).andReturn();
+        if (!"하위 메뉴를 먼저 지우세요.".equals(blocked.getFlashMap().get("error")))
+            problems.add("[메뉴] 하위 메뉴가 있는 대메뉴 삭제를 막지 못함");
 
         // 없는 데이터는 404 화면이어야 한다
         for (String url : List.of("/notice/detail/99999", "/sermon/99999", "/admin/notices/edit/99999")) {

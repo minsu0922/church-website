@@ -9,6 +9,7 @@ import com.church.website.entity.NewFamily;
 import com.church.website.entity.Notice;
 import com.church.website.entity.Pastor;
 import com.church.website.entity.Sermon;
+import com.church.website.entity.SiteMenu;
 import com.church.website.entity.StaffMember;
 import com.church.website.entity.User;
 import com.church.website.entity.WorshipSchedule;
@@ -21,6 +22,7 @@ import com.church.website.service.NewFamilyService;
 import com.church.website.service.NoticeService;
 import com.church.website.service.PastorService;
 import com.church.website.service.SermonService;
+import com.church.website.service.SiteMenuService;
 import com.church.website.service.StaffMemberService;
 import com.church.website.service.UserService;
 import com.church.website.service.WorshipScheduleService;
@@ -60,6 +62,7 @@ import java.util.List;
  *   <li>계정      : /admin/account — 관리자 계정 추가·비밀번호 변경·활성화 토글</li>
  *   <li>설정      : /admin/settings — 교회 위치·연락처 정보 저장</li>
  *   <li>주보      : /admin/bulletin — 주보 등록·수정·인쇄</li>
+ *   <li>메뉴      : /admin/menu — 공개 사이트 상단 메뉴 추가·수정·순서·삭제</li>
  * </ul>
  *
  * <p>모든 POST 핸들러는 부모 클래스 {@link BaseController#run}을 통해
@@ -87,6 +90,7 @@ public class AdminController extends BaseController {
     private final StaffMemberService staffMemberService;
     private final WorshipScheduleService worshipScheduleService;
     private final DepartmentService departmentService;
+    private final SiteMenuService siteMenuService;
 
     // ====== 공통: 사이드바 뱃지용 미확인 건수 ======
 
@@ -849,5 +853,71 @@ public class AdminController extends BaseController {
             departmentService.moveDown(id);
             return "redirect:/admin/department";
         }, "/admin/department", "순서 변경 실패", redirectAttributes);
+    }
+
+    // ====== 사이트 메뉴 관리 ======
+
+    @GetMapping("/menu")
+    public String menuList(Model model) {
+        model.addAttribute("menus", siteMenuService.getAllInTreeOrder());
+        return "admin/menu/list";
+    }
+
+    @GetMapping("/menu/new")
+    public String menuForm(Model model) {
+        model.addAttribute("menu", new SiteMenu());
+        model.addAttribute("parents", siteMenuService.getTopLevel());
+        return "admin/menu/form";
+    }
+
+    @GetMapping("/menu/edit/{id}")
+    public String menuEditForm(@PathVariable Long id, Model model) {
+        model.addAttribute("menu", siteMenuService.getById(id));
+        model.addAttribute("parents", siteMenuService.getTopLevel().stream()
+                .filter(p -> !p.getId().equals(id)).toList());
+        return "admin/menu/form";
+    }
+
+    @PostMapping("/menu/save")
+    public String menuSave(
+            @ModelAttribute SiteMenu menu,
+            @RequestParam(value = "isActive", required = false) String isActiveStr,
+            RedirectAttributes redirectAttributes) {
+        return run(() -> {
+            menu.setIsActive("true".equals(isActiveStr));
+            if (menu.getId() == null) {
+                siteMenuService.create(menu);
+                redirectAttributes.addFlashAttribute("message", "메뉴가 등록되었습니다.");
+            } else {
+                siteMenuService.update(menu.getId(), menu);
+                redirectAttributes.addFlashAttribute("message", "메뉴가 수정되었습니다.");
+            }
+            return "redirect:/admin/menu";
+        }, "/admin/menu", "메뉴 저장 실패", redirectAttributes);
+    }
+
+    @PostMapping("/menu/delete/{id}")
+    public String menuDelete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return run(() -> {
+            siteMenuService.delete(id);
+            redirectAttributes.addFlashAttribute("message", "메뉴가 삭제되었습니다.");
+            return "redirect:/admin/menu";
+        }, "/admin/menu", "메뉴 삭제 실패", redirectAttributes);
+    }
+
+    @PostMapping("/menu/{id}/move-up")
+    public String menuMoveUp(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return run(() -> {
+            siteMenuService.moveUp(id);
+            return "redirect:/admin/menu";
+        }, "/admin/menu", "순서 변경 실패", redirectAttributes);
+    }
+
+    @PostMapping("/menu/{id}/move-down")
+    public String menuMoveDown(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return run(() -> {
+            siteMenuService.moveDown(id);
+            return "redirect:/admin/menu";
+        }, "/admin/menu", "순서 변경 실패", redirectAttributes);
     }
 }
