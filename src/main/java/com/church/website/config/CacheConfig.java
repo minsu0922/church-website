@@ -30,6 +30,9 @@ public class CacheConfig {
     /** 예배 시간표 — key: "active" | "byTime" | "primarySunday" */
     public static final String WORSHIP = "worship";
 
+    /** 공개 사이트 상단 메뉴 — key: "public" */
+    public static final String MENU = "menu";
+
     /** 쿼리는 10분에 1번이라 부담이 없고, DB 직접 수정도 10분 안에 보인다. */
     static final Duration TTL = Duration.ofMinutes(10);
 
@@ -43,7 +46,7 @@ public class CacheConfig {
     public CacheManager cacheManager() {
         CaffeineCacheManager caffeine = new CaffeineCacheManager();
         caffeine.setCaffeine(Caffeine.newBuilder().expireAfterWrite(TTL));
-        caffeine.setCacheNames(List.of(LOCATION, WORSHIP));
+        caffeine.setCacheNames(List.of(LOCATION, WORSHIP, MENU));
         return new TransactionAwareCacheManagerProxy(caffeine);
     }
 }
