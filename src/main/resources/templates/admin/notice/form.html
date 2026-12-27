@@ -444,28 +444,44 @@
         const [datePart, timePart] = isoStr.split('T');
         const [y, m, d] = datePart.split('-');
         const [hh, mm]  = timePart.split(':');
-        const minRounded = ['00','10','20','30','40','50'].reduce((a,b) =>
-            Math.abs(parseInt(b) - parseInt(mm)) < Math.abs(parseInt(a) - parseInt(mm)) ? b : a);
 
         setSelect(prefix + 'Year',  y);
         setSelect(prefix + 'Month', m);
         setSelect(prefix + 'Day',   d);
         setSelect(prefix + 'Hour',  hh);
-        setSelect(prefix + 'Min',   minRounded);
+        setSelect(prefix + 'Min',   mm);
     }
 
     function setSelect(id, val) {
         const el = document.getElementById(id);
         if (!el) return;
         const opt = Array.from(el.options).find(o => o.value === val || o.value === String(parseInt(val)).padStart(2,'0'));
-        if (opt) el.value = opt.value;
+        if (opt) { el.value = opt.value; return; }
+        // 목록에 없는 저장값(지난 연도, 10분 단위가 아닌 분)은 옵션을 끼워 넣는다. 안 하면 첫 옵션으로 바뀐 채 저장된다
+        const added = document.createElement('option');
+        added.value = val;
+        added.textContent = val + (el.options[0] ? el.options[0].textContent.replace(/\d+/, '') : '');
+        el.insertBefore(added, Array.from(el.options).find(o => o.value > val) || null);
+        el.value = val;
+    }
+
+    /* ── 일(day) 목록을 고른 연·월의 날 수에 맞춘다 (2월 31일 같은 없는 날짜 방지) ── */
+    function fitDays(p) {
+        const y = parseInt(document.getElementById(p + 'Year').value);
+        const m = parseInt(document.getElementById(p + 'Month').value);
+        const el = document.getElementById(p + 'Day');
+        const last = new Date(y, m, 0).getDate();
+        const keep = Math.min(parseInt(el.value) || 1, last);
+        fillSelect(el, 1, last, 2, '일');
+        el.value = String(keep).padStart(2, '0');
     }
 
     /* ── select → hidden input 동기화 ── */
     function updateDt(which) {
         const p  = which === 'start' ? 's' : 'e';
         const id = which === 'start' ? 'popupStartDateVal' : 'popupEndDateVal';
-        const y  = document.getElementById(p + 'Year').value;
+        fitDays(p);
+        const y = document.getElementById(p + 'Year').value;
         const m  = document.getElementById(p + 'Month').value;
         const d  = document.getElementById(p + 'Day').value;
         const h  = document.getElementById(p + 'Hour').value;

@@ -115,6 +115,7 @@ public class NoticeService {
     /** 공지사항 신규 등록. */
     @Transactional
     public Notice createNotice(Notice notice) {
+        checkPopupPeriod(notice);
         log.info("공지사항 등록: {}", notice.getTitle());
         return noticeRepository.save(notice);
     }
@@ -127,6 +128,7 @@ public class NoticeService {
      */
     @Transactional
     public Notice updateNotice(Long id, Notice updatedNotice) {
+        checkPopupPeriod(updatedNotice);
         Notice notice = noticeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("공지사항을 찾을 수 없습니다."));
         notice.setTitle(updatedNotice.getTitle());
@@ -136,6 +138,14 @@ public class NoticeService {
         notice.setPopupEndDate(updatedNotice.getPopupEndDate());
         log.info("공지사항 수정: {}", notice.getTitle());
         return noticeRepository.save(notice);
+    }
+
+    /** 팝업을 켰는데 종료가 시작보다 빠르면 팝업이 한 번도 뜨지 않으므로 막는다. */
+    private void checkPopupPeriod(Notice notice) {
+        if (notice.isPopup() && notice.getPopupStartDate() != null && notice.getPopupEndDate() != null
+                && !notice.getPopupEndDate().isAfter(notice.getPopupStartDate())) {
+            throw new IllegalArgumentException("팝업 종료 일시는 시작 일시보다 뒤여야 합니다.");
+        }
     }
 
     /**
