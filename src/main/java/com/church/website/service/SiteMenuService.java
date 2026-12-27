@@ -106,14 +106,9 @@ public class SiteMenuService {
 
     private void move(Long id, int delta) {
         List<SiteMenu> list = siblings(getById(id).getParentId());
-        for (int i = 0; i < list.size(); i++) list.get(i).setDisplayOrder(i);
-        int idx = -1;
-        for (int i = 0; i < list.size(); i++) if (list.get(i).getId().equals(id)) idx = i;
-        int target = idx + delta;
-        if (target < 0 || target >= list.size()) return;
-        list.get(idx).setDisplayOrder(target);
-        list.get(target).setDisplayOrder(idx);
-        repository.saveAll(list);
+        if (DisplayOrder.move(list, id, delta, SiteMenu::getId, SiteMenu::setDisplayOrder)) {
+            repository.saveAll(list);
+        }
     }
 
     private void validate(SiteMenu existing, SiteMenu input) {

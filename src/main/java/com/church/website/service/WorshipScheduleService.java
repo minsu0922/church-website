@@ -119,27 +119,21 @@ public class WorshipScheduleService {
     @CacheEvict(value = CacheConfig.WORSHIP, allEntries = true)
     @Transactional
     public void moveUp(Long id) {
-        WorshipSchedule target = getById(id);
-        List<WorshipSchedule> group = byCategoryOrdered(target.getCategory());
-        normalize(group);
-        int idx = indexOf(group, id);
-        if (idx <= 0) return;
-        group.get(idx).setDisplayOrder(idx - 1);
-        group.get(idx - 1).setDisplayOrder(idx);
-        worshipScheduleRepository.saveAll(group);
+        move(id, -1);
     }
 
     @CacheEvict(value = CacheConfig.WORSHIP, allEntries = true)
     @Transactional
     public void moveDown(Long id) {
-        WorshipSchedule target = getById(id);
-        List<WorshipSchedule> group = byCategoryOrdered(target.getCategory());
-        normalize(group);
-        int idx = indexOf(group, id);
-        if (idx < 0 || idx >= group.size() - 1) return;
-        group.get(idx).setDisplayOrder(idx + 1);
-        group.get(idx + 1).setDisplayOrder(idx);
-        worshipScheduleRepository.saveAll(group);
+        move(id, 1);
+    }
+
+    /** 같은 카테고리 안에서만 순서를 바꾼다. */
+    private void move(Long id, int delta) {
+        List<WorshipSchedule> group = byCategoryOrdered(getById(id).getCategory());
+        if (DisplayOrder.move(group, id, delta, WorshipSchedule::getId, WorshipSchedule::setDisplayOrder)) {
+            worshipScheduleRepository.saveAll(group);
+        }
     }
 
     @CacheEvict(value = CacheConfig.WORSHIP, allEntries = true)
@@ -152,16 +146,5 @@ public class WorshipScheduleService {
         return worshipScheduleRepository.findAllByOrderByDisplayOrderAsc().stream()
                 .filter(s -> category.equals(s.getCategory()))
                 .collect(Collectors.toList());
-    }
-
-    private void normalize(List<WorshipSchedule> list) {
-        for (int i = 0; i < list.size(); i++) list.get(i).setDisplayOrder(i);
-    }
-
-    private int indexOf(List<WorshipSchedule> list, Long id) {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).getId().equals(id)) return i;
-        }
-        return -1;
     }
 }

@@ -52,24 +52,12 @@ public class DepartmentService {
 
     @Transactional
     public void moveUp(Long id) {
-        List<Department> all = departmentRepository.findAllByOrderByDisplayOrderAsc();
-        normalize(all);
-        int idx = indexOf(all, id);
-        if (idx <= 0) return;
-        all.get(idx).setDisplayOrder(idx - 1);
-        all.get(idx - 1).setDisplayOrder(idx);
-        departmentRepository.saveAll(all);
+        move(id, -1);
     }
 
     @Transactional
     public void moveDown(Long id) {
-        List<Department> all = departmentRepository.findAllByOrderByDisplayOrderAsc();
-        normalize(all);
-        int idx = indexOf(all, id);
-        if (idx < 0 || idx >= all.size() - 1) return;
-        all.get(idx).setDisplayOrder(idx + 1);
-        all.get(idx + 1).setDisplayOrder(idx);
-        departmentRepository.saveAll(all);
+        move(id, 1);
     }
 
     @Transactional
@@ -77,14 +65,10 @@ public class DepartmentService {
         departmentRepository.deleteById(id);
     }
 
-    private void normalize(List<Department> list) {
-        for (int i = 0; i < list.size(); i++) list.get(i).setDisplayOrder(i);
-    }
-
-    private int indexOf(List<Department> list, Long id) {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.get(i).getId().equals(id)) return i;
+    private void move(Long id, int delta) {
+        List<Department> all = departmentRepository.findAllByOrderByDisplayOrderAsc();
+        if (DisplayOrder.move(all, id, delta, Department::getId, Department::setDisplayOrder)) {
+            departmentRepository.saveAll(all);
         }
-        return -1;
     }
 }
