@@ -84,11 +84,20 @@ public class NewFamilyService {
         return newFamilyRepository.countByChecked(true);
     }
 
-    /** 새가족 신규 등록 — 방문자 폼 제출 시 호출된다. */
+    /**
+     * 새가족 신규 등록 — 방문자 폼 제출 시 호출된다.
+     * 방문자가 쓰는 칸만 옮겨 새로 만든다. 폼 값을 그대로 저장하면 누구나 id를 넣어
+     * 남의 기록을 덮어쓰거나 checked·adminMemo를 채울 수 있다.
+     */
     @Transactional
-    public NewFamily register(NewFamily newFamily) {
-        log.info("새가족 등록: {}", newFamily.getName());
-        return newFamilyRepository.save(newFamily);
+    public NewFamily register(NewFamily form) {
+        log.info("새가족 등록: {}", form.getName());
+        return newFamilyRepository.save(NewFamily.builder()
+                .name(form.getName())
+                .phone(form.getPhone())
+                .visitRoute(form.getVisitRoute())
+                .memo(form.getMemo())
+                .build());
     }
 
     /**

@@ -135,7 +135,8 @@ public class MainController {
     /** 공지사항 목록 (페이지네이션). 최신순으로 10개씩 표시한다. */
     @GetMapping("/notice/list")
     public String noticeList(@RequestParam(defaultValue = "0") int page, Model model) {
-        PageRequest pageable = PageRequest.of(page, 10, Sort.by("createdAt").descending());
+        // 음수 page는 PageRequest가 예외를 던져 500이 된다
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), 10, Sort.by("createdAt").descending());
         model.addAttribute("notices", noticeService.getNoticesPaged(pageable));
         return "notice/list";
     }
@@ -173,7 +174,7 @@ public class MainController {
             @RequestParam(defaultValue = "") String biblePassage,
             @RequestParam(defaultValue = "0") int page,
             Model model) {
-        PageRequest pageable = PageRequest.of(page, 10, Sort.by("sermonDate").descending());
+        PageRequest pageable = PageRequest.of(Math.max(page, 0), 10, Sort.by("sermonDate").descending());
         model.addAttribute("sermons", sermonService.getSermons(biblePassage, pageable));
         model.addAttribute("biblePassage", biblePassage);
         return "sermon/list";
