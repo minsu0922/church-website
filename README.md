@@ -14,7 +14,7 @@
 | 구분 | 기술 |
 |------|------|
 | Language | Java 21 |
-| Framework | Spring Boot 4.0.2 (Spring MVC) |
+| Framework | Spring Boot 4.2.1 (Spring MVC) |
 | Template Engine | Thymeleaf + thymeleaf-extras-springsecurity6 |
 | Security | Spring Security, BCryptPasswordEncoder |
 | ORM / Query | Spring Data JPA, QueryDSL 5.1 (동적 쿼리) |

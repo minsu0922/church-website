@@ -9,9 +9,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-샘물교회 공식 웹사이트. Spring Boot 4.0.2 + Thymeleaf + Spring Security + MySQL 기반의 교회 웹사이트로, 공개 페이지와 관리자 페이지로 구성된다.
+샘물교회 공식 웹사이트. Spring Boot 4.2.1 + Thymeleaf + Spring Security + MySQL 기반의 교회 웹사이트로, 공개 페이지와 관리자 페이지로 구성된다.
 
-- **Java 21**, Gradle, Spring Boot 4.0.2
+- **Java 21**, Gradle, Spring Boot 4.2.1
 - **DB**: 운영 MySQL (`church_db`), `DB_USERNAME` / `DB_PASSWORD`는 로컬은 `application-local.properties`, 운영은 환경변수로 주입
 - **파일 업로드**: `${user.dir}/uploads/ministry`, `${user.dir}/uploads/people` (`file.upload.dir`, `file.upload.people.dir`)
 - **카카오맵 API**: `kakao.map.api.key` — 실제 키는 `application-local.properties`(로컬) 또는 환경변수 `KAKAO_MAP_API_KEY`(운영)로 주입

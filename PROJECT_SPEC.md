@@ -24,7 +24,7 @@
 | 기술 | 버전 | 용도 |
 |------|------|------|
 | Java | 21 (LTS) | 런타임 언어 |
-| Spring Boot | 4.0.2 | 애플리케이션 프레임워크 |
+| Spring Boot | 4.2.1 | 애플리케이션 프레임워크 |
 | Spring MVC | (Boot 내장) | HTTP 요청 처리 |
 | Spring Security | (Boot 내장) | 인증·인가 |
 | Spring Data JPA | (Boot 내장) | ORM / 데이터 접근 |
