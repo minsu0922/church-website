@@ -13,12 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * 설교 영상 비즈니스 로직 서비스.
@@ -43,6 +39,13 @@ public class SermonService {
 
     @Value("${file.upload.sermon.dir}")
     private String uploadDir;
+
+    private UploadFolder files() {
+        return new UploadFolder(uploadDir, Sermon.UPLOAD_URL_PREFIX, ALLOWED_EXTENSIONS,
+                mime -> mime.startsWith("video/") || mime.startsWith("audio/"),
+                "영상 또는 음성 파일만 올릴 수 있습니다. " + FORMAT_HINT,
+                "허용되지 않는 파일 형식입니다. " + FORMAT_HINT);
+    }
 
     /**
      * 성경 본문 검색 + 페이지네이션으로 설교 목록을 반환한다.
@@ -88,6 +91,7 @@ public class SermonService {
         String oldVideoUrl = sermon.getVideoUrl();
 
         String newVideoUrl = resolveVideoUrl(sermon, form, source, videoFile);
+        files().replaceAfterTx(oldVideoUrl, newVideoUrl);
 
         sermon.setTitle(form.getTitle());
         sermon.setPreacher(form.getPreacher());
@@ -100,9 +104,6 @@ public class SermonService {
         sermon.setVideoUrl(newVideoUrl);
 
         Sermon saved = sermonRepository.save(sermon);
-        if (oldVideoUrl != null && !oldVideoUrl.equals(newVideoUrl)) {
-            deleteVideo(oldVideoUrl);
-        }
         log.info("설교 {}: {}", isNew ? "등록" : "수정", saved.getTitle());
         return saved;
     }
@@ -111,7 +112,7 @@ public class SermonService {
     private String resolveVideoUrl(Sermon current, Sermon form, VideoSource source,
                                    MultipartFile videoFile) throws IOException {
         if (source == VideoSource.UPLOAD) {
-            if (videoFile != null && !videoFile.isEmpty()) return saveVideo(videoFile);
+            if (videoFile != null && !videoFile.isEmpty()) return files().save(videoFile);
             if (current.isUploadedFile()) return current.getVideoUrl();
             throw new IllegalArgumentException("업로드할 영상 또는 음성 파일을 선택해주세요.");
         }
@@ -130,47 +131,7 @@ public class SermonService {
     public void delete(Long id) {
         Sermon sermon = getById(id);
         log.info("설교 삭제: {}", sermon.getTitle());
+        files().replaceAfterTx(sermon.getVideoUrl(), null);
         sermonRepository.delete(sermon);
-        deleteVideo(sermon.getVideoUrl());
-    }
-
-    private String saveVideo(MultipartFile file) throws IOException {
-        String contentType = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
-        if (!contentType.startsWith("video/") && !contentType.startsWith("audio/")) {
-            throw new IllegalArgumentException("영상 또는 음성 파일만 올릴 수 있습니다. " + FORMAT_HINT);
-        }
-        String originalName = file.getOriginalFilename();
-        String ext = (originalName != null && originalName.contains("."))
-                ? originalName.substring(originalName.lastIndexOf(".")).toLowerCase() : "";
-        if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw new IllegalArgumentException("허용되지 않는 파일 형식입니다. " + FORMAT_HINT);
-        }
-
-        Path dir = Paths.get(uploadDir);
-        Files.createDirectories(dir);
-        String savedName = UUID.randomUUID().toString().replace("-", "") + ext;
-        Path dest = dir.resolve(savedName);
-        file.transferTo(dest.toFile());
-
-        log.info("설교 미디어 저장: {}", dest);
-        return Sermon.UPLOAD_URL_PREFIX + savedName;
-    }
-
-    /** 업로드 영상 파일을 지운다. YouTube URL이거나 업로드 폴더 밖을 가리키면 무시한다. */
-    void deleteVideo(String videoUrl) {
-        if (videoUrl == null || !videoUrl.startsWith(Sermon.UPLOAD_URL_PREFIX)) return;
-        try {
-            String filename = videoUrl.substring(Sermon.UPLOAD_URL_PREFIX.length());
-            Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
-            Path target = uploadRoot.resolve(filename).normalize();
-            if (!target.startsWith(uploadRoot)) {
-                log.warn("허용되지 않는 파일 경로 접근 차단: {}", videoUrl);
-                return;
-            }
-            Files.deleteIfExists(target);
-            log.info("설교 영상 삭제: {}", target);
-        } catch (IOException e) {
-            log.warn("설교 영상 삭제 실패: {}", videoUrl, e);
-        }
     }
 }

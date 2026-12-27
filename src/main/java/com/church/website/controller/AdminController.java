@@ -248,18 +248,11 @@ public class AdminController extends BaseController {
         }, "/admin/ministry", "사역사진 저장 실패", redirectAttributes);
     }
 
-    /**
-     * 사역사진 삭제.
-     * DB 레코드를 먼저 삭제한 뒤 실제 파일을 삭제한다.
-     * (DB 삭제 실패 시 파일이 남아있는 편이 파일만 남고 레코드가 사라지는 것보다 낫다.)
-     */
+    /** 사역사진 삭제. 사진 파일은 서비스가 DB 커밋 뒤에 지운다. */
     @PostMapping("/ministry/delete/{id}")
     public String ministryDelete(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         return run(() -> {
-            MinistryPhoto photo = ministryPhotoService.getPhotoById(id);
-            String photoUrl = photo.getPhotoUrl();
-            ministryPhotoService.deletePhoto(id);         // DB 먼저
-            ministryPhotoService.deleteFile(photoUrl);    // 성공 후 파일 삭제
+            ministryPhotoService.deletePhoto(id);
             redirectAttributes.addFlashAttribute("message", "사역사진이 삭제되었습니다.");
             return "redirect:/admin/ministry";
         }, "/admin/ministry", "사역사진 삭제 실패", redirectAttributes);
