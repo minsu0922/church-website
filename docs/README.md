@@ -3,6 +3,10 @@
 교회 홈페이지와 관리자 화면(CMS)을 Spring Boot 4.2.1과 Thymeleaf로 만든 프로젝트의 설계와 개발 이력이다.
 2026-12-02에 코드, `PROJECT_SPEC.md`, 커밋 62개를 읽고 정리했다.
 
+## 처음 보는 사람은
+
+[08-overview](08-overview.md) → [09-core-flows](09-core-flows.md) → [10-operations](10-operations.md) 순서로 읽는다.
+
 ## 설계
 
 | 문서 | 내용 |
@@ -14,6 +18,9 @@
 | [05-file-upload](05-file-upload.md) | 사진·설교 파일 저장, 검증, 삭제 순서, Nginx 경로 |
 | [06-cache](06-cache.md) | footer 조회 캐시, 커밋 뒤 비우기, 자기 호출 문제 |
 | [07-deploy-and-ops](07-deploy-and-ops.md) | systemd, 배포 스크립트, 환경변수, 로그 |
+| [08-overview](08-overview.md) | **한눈에 보기** — 시스템 구성도와 기능 지도 그림 두 장, 기술 스택 |
+| [09-core-flows](09-core-flows.md) | 핵심 흐름 넷 — 화면 보기·새가족 등록·관리자 수정·배포 |
+| [10-operations](10-operations.md) | **운영 정보** — 환경·계정·비밀값 자리·DB·서버 경로·자주 하는 일·문제 해결 (값은 적지 않는다) |
 
 ## 기록
 
